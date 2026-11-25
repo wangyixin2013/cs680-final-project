@@ -1,4 +1,5 @@
 import os
+import copy
 import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
@@ -12,19 +13,23 @@ from diffusers import DDPMPipeline
 # ============================================================
 
 BATCH_SIZE = 128
-EPOCHS = 50
-LR = 2e-4
+EPOCHS = 100
+LR = 5e-5
 
 LATENT_DIM = 100
 T_HANDOFF = 300
 
 # Green-control settings
-MARGIN = 0.2
-LAMBDA_GREEN = 1.0
+MIN_MARGIN = 0.0
+MAX_MARGIN = 0.3
+LAMBDA_GREEN = 5.0
+
+# EMA settings
+EMA_DECAY = 0.999
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
 
-OUTPUT_DIR = "gan_xt_green"
+OUTPUT_DIR = "gan_xt_green_conditional_ema_1000"
 os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 print("Device:", DEVICE)
@@ -36,8 +41,6 @@ print("Device:", DEVICE)
 
 transform = transforms.Compose([
     transforms.ToTensor(),
-
-    # [0,1] -> [-1,1]
     transforms.Normalize(
         (0.5, 0.5, 0.5),
         (0.5, 0.5, 0.5)
@@ -71,8 +74,6 @@ pipe = DDPMPipeline.from_pretrained(
 )
 
 scheduler = pipe.scheduler
-
-# Only scheduler is needed during GAN training
 del pipe
 
 
@@ -87,13 +88,9 @@ class Generator(nn.Module):
 
         self.net = nn.Sequential(
 
-            # z: B x 100 x 1 x 1
+            # Input: 100 random values + 1 target margin
             nn.ConvTranspose2d(
-                latent_dim,
-                256,
-                4,
-                1,
-                0,
+                latent_dim + 1, 256, 4, 1, 0,
                 bias=False
             ),
             nn.BatchNorm2d(256),
@@ -101,11 +98,7 @@ class Generator(nn.Module):
 
             # 4x4 -> 8x8
             nn.ConvTranspose2d(
-                256,
-                128,
-                4,
-                2,
-                1,
+                256, 128, 4, 2, 1,
                 bias=False
             ),
             nn.BatchNorm2d(128),
@@ -113,11 +106,7 @@ class Generator(nn.Module):
 
             # 8x8 -> 16x16
             nn.ConvTranspose2d(
-                128,
-                64,
-                4,
-                2,
-                1,
+                128, 64, 4, 2, 1,
                 bias=False
             ),
             nn.BatchNorm2d(64),
@@ -125,18 +114,17 @@ class Generator(nn.Module):
 
             # 16x16 -> 32x32
             nn.ConvTranspose2d(
-                64,
-                3,
-                4,
-                2,
-                1,
+                64, 3, 4, 2, 1,
                 bias=False
             )
-
-            # No Tanh because x_300 can exceed [-1,1]
         )
 
-    def forward(self, z):
+    def forward(self, z, target):
+
+        target = target.view(-1, 1, 1, 1)
+
+        z = torch.cat([z, target], dim=1)
+
         return self.net(z)
 
 
@@ -151,48 +139,28 @@ class Discriminator(nn.Module):
 
         self.net = nn.Sequential(
 
-            # 32x32 -> 16x16
             nn.Conv2d(
-                3,
-                64,
-                4,
-                2,
-                1,
+                3, 64, 4, 2, 1,
                 bias=False
             ),
             nn.LeakyReLU(0.2, inplace=True),
 
-            # 16x16 -> 8x8
             nn.Conv2d(
-                64,
-                128,
-                4,
-                2,
-                1,
+                64, 128, 4, 2, 1,
                 bias=False
             ),
             nn.BatchNorm2d(128),
             nn.LeakyReLU(0.2, inplace=True),
 
-            # 8x8 -> 4x4
             nn.Conv2d(
-                128,
-                256,
-                4,
-                2,
-                1,
+                128, 256, 4, 2, 1,
                 bias=False
             ),
             nn.BatchNorm2d(256),
             nn.LeakyReLU(0.2, inplace=True),
 
-            # 4x4 -> 1
             nn.Conv2d(
-                256,
-                1,
-                4,
-                1,
-                0,
+                256, 1, 4, 1, 0,
                 bias=False
             )
         )
@@ -208,12 +176,18 @@ class Discriminator(nn.Module):
 G = Generator(LATENT_DIM).to(DEVICE)
 D = Discriminator().to(DEVICE)
 
-
-# ============================================================
-# LOSS
-# ============================================================
-
 criterion = nn.BCEWithLogitsLoss()
+
+
+# ============================================================
+# CREATE EMA GENERATOR
+# ============================================================
+
+G_ema = copy.deepcopy(G)
+
+G_ema.eval()
+
+G_ema.requires_grad_(False)
 
 
 # ============================================================
@@ -238,10 +212,7 @@ optimizer_D = torch.optim.Adam(
 # ============================================================
 
 fixed_z = torch.randn(
-    64,
-    LATENT_DIM,
-    1,
-    1,
+    64, LATENT_DIM, 1, 1,
     device=DEVICE
 )
 
@@ -257,7 +228,6 @@ for epoch in range(EPOCHS):
     total_realism = 0.0
     total_green = 0.0
 
-
     for batch_idx, (clean_images, _) in enumerate(loader):
 
         clean_images = clean_images.to(
@@ -267,9 +237,8 @@ for epoch in range(EPOCHS):
 
         batch_size = clean_images.size(0)
 
-
         # ====================================================
-        # CREATE REAL x_300
+        # CREATE REAL x_t
         # ====================================================
 
         noise = torch.randn_like(clean_images)
@@ -282,11 +251,8 @@ for epoch in range(EPOCHS):
         )
 
         real_xt = scheduler.add_noise(
-            clean_images,
-            noise,
-            t
+            clean_images, noise, t
         )
-
 
         # ====================================================
         # TRAIN DISCRIMINATOR
@@ -294,55 +260,36 @@ for epoch in range(EPOCHS):
 
         optimizer_D.zero_grad()
 
-
-        # Real x_300
         real_logits = D(real_xt)
-
-        real_labels = torch.ones_like(
-            real_logits
-        )
 
         loss_real = criterion(
             real_logits,
-            real_labels
+            torch.ones_like(real_logits)
         )
 
+        # Random target green margin for each image
+        target = MIN_MARGIN + (
+            MAX_MARGIN - MIN_MARGIN
+        ) * torch.rand(batch_size, device=DEVICE)
 
-        # Fake x_300
         z = torch.randn(
-            batch_size,
-            LATENT_DIM,
-            1,
-            1,
+            batch_size, LATENT_DIM, 1, 1,
             device=DEVICE
         )
 
-        fake_xt = G(z)
+        fake_xt = G(z, target)
 
-        fake_logits = D(
-            fake_xt.detach()
-        )
-
-        fake_labels = torch.zeros_like(
-            fake_logits
-        )
+        fake_logits = D(fake_xt.detach())
 
         loss_fake = criterion(
             fake_logits,
-            fake_labels
+            torch.zeros_like(fake_logits)
         )
 
-
-        # Total discriminator loss
-        loss_D = (
-            loss_real +
-            loss_fake
-        ) / 2
+        loss_D = (loss_real + loss_fake) / 2
 
         loss_D.backward()
-
         optimizer_D.step()
-
 
         # ====================================================
         # TRAIN GENERATOR
@@ -350,59 +297,32 @@ for epoch in range(EPOCHS):
 
         optimizer_G.zero_grad()
 
-
-        # ----------------------------------------------------
-        # REALISM LOSS
-        # ----------------------------------------------------
-
         fake_logits = D(fake_xt)
-
-        generator_targets = torch.ones_like(
-            fake_logits
-        )
 
         loss_realism = criterion(
             fake_logits,
-            generator_targets
+            torch.ones_like(fake_logits)
         )
 
-
-        # ----------------------------------------------------
+        # ====================================================
         # GREEN LOSS
-        # ----------------------------------------------------
+        # ====================================================
 
-        rgb = fake_xt.mean(
-            dim=(2, 3)
-        )
+        rgb = fake_xt.mean(dim=(2, 3))
 
         red = rgb[:, 0]
         green = rgb[:, 1]
         blue = rgb[:, 2]
 
-
-        # Goal:
-        #
-        # green - red >= MARGIN
-        # green - blue >= MARGIN
-
         loss_green = (
-
-            torch.relu(
-                MARGIN - (green - red)
-            )
-
+            torch.relu(target - (green - red))
             +
-
-            torch.relu(
-                MARGIN - (green - blue)
-            )
-
+            torch.relu(target - (green - blue))
         ).mean()
 
-
-        # ----------------------------------------------------
+        # ====================================================
         # TOTAL GENERATOR LOSS
-        # ----------------------------------------------------
+        # ====================================================
 
         loss_G = (
             loss_realism
@@ -410,11 +330,34 @@ for epoch in range(EPOCHS):
             LAMBDA_GREEN * loss_green
         )
 
-
         loss_G.backward()
-
         optimizer_G.step()
 
+        # ====================================================
+        # UPDATE EMA GENERATOR
+        # ====================================================
+
+        with torch.no_grad():
+
+            for ema_param, param in zip(
+                G_ema.parameters(),
+                G.parameters()
+            ):
+
+                ema_param.mul_(EMA_DECAY)
+
+                ema_param.add_(
+                    param,
+                    alpha=1 - EMA_DECAY
+                )
+
+            # Copy BatchNorm running statistics
+            for ema_buffer, buffer in zip(
+                G_ema.buffers(),
+                G.buffers()
+            ):
+
+                ema_buffer.copy_(buffer)
 
         # ====================================================
         # RECORD LOSSES
@@ -422,14 +365,8 @@ for epoch in range(EPOCHS):
 
         total_D += loss_D.item()
         total_G += loss_G.item()
-
         total_realism += loss_realism.item()
         total_green += loss_green.item()
-
-
-        # ====================================================
-        # PRINT EVERY 100 BATCHES
-        # ====================================================
 
         if batch_idx % 100 == 0:
 
@@ -442,122 +379,145 @@ for epoch in range(EPOCHS):
                 f"| G Total: {loss_G.item():.4f}"
             )
 
-
     # ========================================================
-    # END OF EPOCH
+    # END OF EPOCH: TEST ORIGINAL AND EMA GENERATORS
     # ========================================================
 
     G.eval()
+    G_ema.eval()
 
     with torch.no_grad():
 
-        # Same latent inputs every epoch
-        samples = G(fixed_z)
+        for margin in [0.0, 0.1, 0.2, 0.3]:
 
+            target = torch.full(
+                (len(fixed_z),),
+                margin,
+                device=DEVICE
+            )
 
-        # ====================================================
-        # RGB CHECK
-        # ====================================================
+            # ================================================
+            # ORIGINAL GENERATOR
+            # ================================================
 
-        rgb_check = samples.mean(
-            dim=(0, 2, 3)
-        )
+            samples_original = G(fixed_z, target)
 
-        r_check, g_check, b_check = (
-            rgb_check
-            .detach()
-            .cpu()
-            .tolist()
-        )
+            rgb_original = samples_original.mean(
+                dim=(0, 2, 3)
+            )
 
+            r_original, g_original, b_original = (
+                rgb_original.cpu().tolist()
+            )
 
-        # ====================================================
-        # SAVE SAMPLE IMAGE
-        # ====================================================
+            # ================================================
+            # EMA GENERATOR
+            # ================================================
 
-        visual = samples.clamp(
-            -1,
-            1
-        )
+            samples_ema = G_ema(fixed_z, target)
 
-        visual = (
-            visual + 1
-        ) / 2
+            rgb_ema = samples_ema.mean(
+                dim=(0, 2, 3)
+            )
 
-        save_image(
-            visual,
-            os.path.join(
-                OUTPUT_DIR,
-                f"xt_epoch_{epoch+1}.png"
-            ),
-            nrow=8
-        )
+            r_ema, g_ema, b_ema = (
+                rgb_ema.cpu().tolist()
+            )
 
+            # ================================================
+            # PRINT COLOR STATISTICS
+            # ================================================
+
+            print(f"\nTarget margin: {margin:.2f}")
+
+            print(
+                f"Original | "
+                f"G-R: {g_original-r_original:.6f} "
+                f"| G-B: {g_original-b_original:.6f}"
+            )
+
+            print(
+                f"EMA      | "
+                f"G-R: {g_ema-r_ema:.6f} "
+                f"| G-B: {g_ema-b_ema:.6f}"
+            )
+
+            # ================================================
+            # SAVE ORIGINAL GENERATOR IMAGES
+            # ================================================
+
+            visual_original = samples_original.clamp(-1, 1)
+            visual_original = (visual_original + 1) / 2
+
+            save_image(
+                visual_original,
+                os.path.join(
+                    OUTPUT_DIR,
+                    f"xt_epoch_{epoch+1}_margin_{margin:.1f}.png"
+                ),
+                nrow=8
+            )
+
+            # ================================================
+            # SAVE EMA GENERATOR IMAGES
+            # ================================================
+
+            visual_ema = samples_ema.clamp(-1, 1)
+            visual_ema = (visual_ema + 1) / 2
+
+            save_image(
+                visual_ema,
+                os.path.join(
+                    OUTPUT_DIR,
+                    f"xt_ema_epoch_{epoch+1}_margin_{margin:.1f}.png"
+                ),
+                nrow=8
+            )
 
     G.train()
 
-
     # ========================================================
-    # SAVE WEIGHTS AFTER EVERY EPOCH
+    # SAVE ORIGINAL GENERATOR
     # ========================================================
-
-    generator_path = os.path.join(
-        OUTPUT_DIR,
-        f"generator_epoch_{epoch+1}.pt"
-    )
-
-    discriminator_path = os.path.join(
-        OUTPUT_DIR,
-        f"discriminator_epoch_{epoch+1}.pt"
-    )
-
 
     torch.save(
         G.state_dict(),
-        generator_path
+        os.path.join(
+            OUTPUT_DIR,
+            f"generator_epoch_{epoch+1}.pt"
+        )
     )
+
+    # ========================================================
+    # SAVE EMA GENERATOR
+    # ========================================================
+
+    torch.save(
+        G_ema.state_dict(),
+        os.path.join(
+            OUTPUT_DIR,
+            f"generator_ema_epoch_{epoch+1}.pt"
+        )
+    )
+
+    # ========================================================
+    # SAVE DISCRIMINATOR
+    # ========================================================
 
     torch.save(
         D.state_dict(),
-        discriminator_path
+        os.path.join(
+            OUTPUT_DIR,
+            f"discriminator_epoch_{epoch+1}.pt"
+        )
     )
-
-
-    print(
-        f"\nSaved generator weights: "
-        f"generator_epoch_{epoch+1}.pt"
-    )
-
-    print(
-        f"Saved discriminator weights: "
-        f"discriminator_epoch_{epoch+1}.pt"
-    )
-
-
-    # ========================================================
-    # PRINT RGB
-    # ========================================================
-
-    print(
-        f"\nEpoch {epoch+1} RGB "
-        f"| R: {r_check:.6f} "
-        f"| G: {g_check:.6f} "
-        f"| B: {b_check:.6f}"
-    )
-
-    print(
-        f"Color differences "
-        f"| G-R: {g_check-r_check:.6f} "
-        f"| G-B: {g_check-b_check:.6f}"
-    )
-
 
     # ========================================================
     # PRINT AVERAGE LOSSES
     # ========================================================
 
     print(
-        f"Epoch {epoch+1} averages "
+        f"\nEpoch {epoch+1} averages "
         f"| D: {total_D / len(loader):.4f} "
         f"| Realism: {total_realism / len(loader):.4f} "
         f"| Green: {total_green / len(loader):.4f} "

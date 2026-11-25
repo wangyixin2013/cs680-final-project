@@ -19,8 +19,10 @@ T_HANDOFF = 300
 
 N_IMAGES = 16
 
+TARGET_MARGIN = 0.3
+
 # Green GAN checkpoint
-GAN_PATH = "gan_xt_green/generator_epoch_17.pt"
+GAN_PATH = "gan_xt_green_conditional_ema_1000/generator_ema_epoch_25.pt"
 
 print("Device:", DEVICE)
 
@@ -37,7 +39,7 @@ class Generator(nn.Module):
         self.net = nn.Sequential(
 
             nn.ConvTranspose2d(
-                latent_dim, 256,
+                latent_dim + 1, 256,
                 4, 1, 0,
                 bias=False
             ),
@@ -67,7 +69,12 @@ class Generator(nn.Module):
             )
         )
 
-    def forward(self, z):
+    def forward(self, z, target):
+
+        target = target.view(-1, 1, 1, 1)
+
+        z = torch.cat([z, target], dim=1)
+
         return self.net(z)
 
 
@@ -175,7 +182,13 @@ with torch.no_grad():
         device=DEVICE
     )
 
-    sample = G(z)
+    target = torch.full(
+        (N_IMAGES,),
+        TARGET_MARGIN,
+        device=DEVICE
+    )
+
+    sample = G(z, target)
 
 
 # ============================================================
@@ -276,7 +289,7 @@ hybrid = (
 
 save_image(
     hybrid,
-    "green_gan_plus_diffusion.png",
+    "green_gan_plus_diffusion_ema.png",
     nrow=4
 )
 

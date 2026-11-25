@@ -13,6 +13,7 @@ __pycache__/
 !.env.example
 .DS_Store
 Thumbs.db
+~$*
 
 # Download or generate these datasets on each computer
 /Toy Example/data/
