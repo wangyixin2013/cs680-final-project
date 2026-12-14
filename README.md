@@ -120,3 +120,25 @@ git push
 ```
 
 Before working on another computer, run git pull in its copy of the repository. Data excluded by .gitignore will need to be downloaded or generated on that computer.
+
+Results saved on December 14, 2026
+
+The repository also includes the current HistoGAN and StyleGAN experiment scripts, training logs, generated image grids, histogram optimization images, and embedding comparison CSV files and plots. These are saved experiment outputs; this upload does not rerun or validate training.
+
+Selected weights are included for inference:
+
+| Experiment | Saved generators | Script |
+| --- | --- | --- |
+| Original HistoGAN at x300 | Epoch 5, epoch 6, and epoch 6 EMA | diagnose_histoGAN.py uses epoch 5 |
+| Custom HistoGAN at x300 | Epoch 11 and epoch 11 EMA | test_histoGAN.py uses epoch 11 |
+| StyleGAN at x300 | Epoch 18 and epoch 18 EMA | test_gan_diffusion.py uses epoch 18 |
+
+Both HistoGAN reference histogram files and the expected histogram grids are included. Full optimizer checkpoints, discriminator weights, and other repeated training weights remain on the local computer. The uploaded weights support inference; resuming with the exact optimizer state requires the local full checkpoint.
+
+The official HistoGAN source is a submodule at Toy Example/HistoGAN_original, pinned to commit 37fe53c496a34e7ee3182d008ef61f858ccd5215. Restore it after cloning or pulling:
+
+```sh
+git submodule update --init --recursive
+```
+
+Follow that submodule's README for its additional dependencies. The original HistoGAN training script and diagnostic require CUDA. The existing requirements.txt records the earlier diffusion environment rather than every dependency of these later experiments.
