@@ -1,42 +1,33 @@
-# Local Python environments and caches
+# Local environments, credentials and caches
 .venv/
 venv/
 env/
 __pycache__/
 *.py[cod]
-.ipynb_checkpoints/
 .pytest_cache/
-
-# Credentials and local settings
+.ipynb_checkpoints/
 .env
 .env.*
-!.env.example
+.idea/
+.vscode/
 .DS_Store
 Thumbs.db
 ~$*
 
-# Download or generate these datasets on each computer
-/Toy Example/data/
-
-# Keep final weights and the checkpoint used by test_gan_diffusion.py
-/Toy Example/gan_xt*/generator_epoch_*.pt
-/Toy Example/gan_xt*/discriminator_epoch_*.pt
-!/Toy Example/gan_xt_green/generator_epoch_17.pt
-/Toy Example/gan_xt*/xt_epoch_*.png
-/Toy Example/models/ddpm-shapes-lora/epoch-*/
-
-# HistoGAN and StyleGAN: publish selected inference weights and all result images.
-# Full optimizer states and repeated training weights remain local.
-/Toy Example/histogan_original_xt300/*.pt
-!/Toy Example/histogan_original_xt300/reference_histograms.pt
-!/Toy Example/histogan_original_xt300/generator_epoch_5.pt
-!/Toy Example/histogan_original_xt300/generator_epoch_6.pt
-!/Toy Example/histogan_original_xt300/generator_ema_epoch_6.pt
-/Toy Example/histogan_original_xt300/models/**/*.pt
-/Toy Example/histogan_xt300/*.pt
-!/Toy Example/histogan_xt300/reference_histograms.pt
-!/Toy Example/histogan_xt300/generator_epoch_11.pt
-!/Toy Example/histogan_xt300/generator_ema_epoch_11.pt
-/Toy Example/stylegan2_xt_green/*.pt
-!/Toy Example/stylegan2_xt_green/generator_epoch_18.pt
-!/Toy Example/stylegan2_xt_green/generator_ema_epoch_18.pt
+# Downloaded data, pretrained diffusion models, and release assets
+/data/
+/models/
+/.cache/
+*.pt
+*.pth
+*.safetensors
+*.zip
+/SHA256SUMS.txt
+/asset-inventory.json
+/stylegan2_*/
+/main_experiment/
+/x0_baseline/
+/guidance_refinement/
+/guidance_refinement_recomputed/
+/stylegan_quick_fid_test/
+/stylegan_x300_evaluation/

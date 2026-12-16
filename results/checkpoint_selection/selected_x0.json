@@ -1,0 +1,22 @@
+{
+  "0.0": {
+    "epoch": 20,
+    "weight_type": "original",
+    "sha256": "718506abe2ff497c46e9d97e0a13b6f1bba1839c785fc1b303de7308172fdd1b"
+  },
+  "0.1": {
+    "epoch": 2,
+    "weight_type": "ema",
+    "sha256": "12da5e70a2e4c5aa69b309ed46f88e5c4e309bc1a59631e027698a3b13dc3022"
+  },
+  "0.2": {
+    "epoch": 4,
+    "weight_type": "ema",
+    "sha256": "44950795ee4ee2bd148935de9f8fa31ffac64d3ee1872ef699f382c3686636e9"
+  },
+  "0.3": {
+    "epoch": 3,
+    "weight_type": "ema",
+    "sha256": "b44372b60b18e97807f7697baab68e70fddd733c9cfba3cd6e11a09c71d5a4c0"
+  }
+}

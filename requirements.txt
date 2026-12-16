@@ -1,13 +1,12 @@
-# Python 3.12.4 was installed when this file was created.
-# PyTorch CUDA wheels can be installed separately for your GPU.
-torch==2.13.0
-torchvision==0.28.0
-numpy==2.5.2
-Pillow==12.3.0
+# Versions recorded during the final experiments; Python 3.12.4, CUDA 12.6.
+--extra-index-url https://download.pytorch.org/whl/cu126
+torch==2.13.0+cu126
+torchvision==0.28.0+cu126
 diffusers==0.40.0
-peft==0.20.0
-transformers==5.16.1
 accelerate==1.14.0
-safetensors==0.8.0
-huggingface-hub==1.29.0
+numpy==2.5.2
+pandas==3.1.1
 matplotlib==3.11.2
+pillow==12.3.0
+torchmetrics==1.9.0
+torch-fidelity==0.4.0

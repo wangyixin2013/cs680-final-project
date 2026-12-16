@@ -1,0 +1,11 @@
+{
+  "selected_guidance": {
+    "0.0": 5.0,
+    "0.1": 10.0,
+    "0.2": 7.5,
+    "0.3": 10.0
+  },
+  "batch_size": 4,
+  "n_images": 16,
+  "n_unconditional": 64
+}

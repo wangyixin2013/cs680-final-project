@@ -1,0 +1,25 @@
+timestep,target,epoch,weight_type,checkpoint
+10,0.0,20,ema,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t10\generator_ema_epoch_20.pt
+10,0.1,2,ema,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t10\generator_ema_epoch_2.pt
+10,0.2,3,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t10\generator_epoch_3.pt
+10,0.3,3,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t10\generator_epoch_3.pt
+25,0.0,20,ema,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t25\generator_ema_epoch_20.pt
+25,0.1,3,ema,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t25\generator_ema_epoch_3.pt
+25,0.2,9,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t25\generator_epoch_9.pt
+25,0.3,9,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t25\generator_epoch_9.pt
+50,0.0,18,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t50\generator_epoch_18.pt
+50,0.1,12,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t50\generator_epoch_12.pt
+50,0.2,11,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t50\generator_epoch_11.pt
+50,0.3,3,ema,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t50\generator_ema_epoch_3.pt
+100,0.0,3,ema,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t100\generator_ema_epoch_3.pt
+100,0.1,7,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t100\generator_epoch_7.pt
+100,0.2,14,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t100\generator_epoch_14.pt
+100,0.3,13,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t100\generator_epoch_13.pt
+300,0.0,17,ema,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green\generator_ema_epoch_17.pt
+300,0.1,18,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green\generator_epoch_18.pt
+300,0.2,18,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green\generator_epoch_18.pt
+300,0.3,4,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green\generator_epoch_4.pt
+500,0.0,17,ema,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t500\generator_ema_epoch_17.pt
+500,0.1,11,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t500\generator_epoch_11.pt
+500,0.2,13,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t500\generator_epoch_13.pt
+500,0.3,19,original,C:\Users\peter\Documents\cs680\Final Project\Toy Example\stylegan2_xt_green_t500\generator_epoch_19.pt

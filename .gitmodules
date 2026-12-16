@@ -1,4 +1,0 @@
-[submodule "Toy Example/HistoGAN_original"]
-	path = Toy Example/HistoGAN_original
-	url = https://github.com/mahmoudnafifi/HistoGAN.git
-	ignore = untracked

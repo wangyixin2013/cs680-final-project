@@ -1,0 +1,22 @@
+{
+  "python": "3.12.4 (tags/v3.12.4:8e8a4ba, Jun  6 2024, 19:30:16) [MSC v.1940 64 bit (AMD64)]",
+  "python_executable": "C:\\Program Files\\Python312\\python.exe",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "packages": {
+    "torch": "2.13.0+cu126",
+    "torchvision": "0.28.0+cu126",
+    "diffusers": "0.40.0",
+    "torchmetrics": "1.9.0",
+    "torch-fidelity": "0.4.0",
+    "numpy": "2.5.2",
+    "pandas": "3.1.1",
+    "matplotlib": "3.11.2",
+    "Pillow": "12.3.0",
+    "pypdf": "7.1.0"
+  },
+  "source_sha256": {
+    "evaluate_x0_baseline.py": "b2095f2c6ddc43de998215b28c63b7b2ad7d514f81c8e49d04303ba4db7aff9e",
+    "evaluate_main_experiment.py": "b9b2807c67078d520f7e5312bea9cf4f10fead08cc7fcc113b53f719731bdedc",
+    "train_styleGAN.py": "cfe18ee0308ace3db9fac50d8158edaf813afb5ff4ac934dbdb436ba64690af4"
+  }
+}

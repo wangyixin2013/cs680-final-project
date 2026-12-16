@@ -1,0 +1,13 @@
+{
+  "epochs": 20,
+  "images_per_epoch": 50000,
+  "batches_per_epoch": 782,
+  "steps": 15640,
+  "epoch_seconds_sum": 6627.3,
+  "epoch_mean_seconds": 331.365,
+  "process_wall_seconds": 6648.781483899999,
+  "started_utc": "2026-12-15T03:41:49.3103488Z",
+  "finished_utc": "2026-12-15T05:32:38.0961330Z",
+  "wall_time_includes": "Python startup, dataset verification, initialization, all training, evaluation grids and checkpoint writes",
+  "epoch_time_resolution_seconds": 0.1
+}
